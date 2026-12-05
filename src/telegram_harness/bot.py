@@ -33,6 +33,14 @@ def _is_authorized(update: Update, config: AppConfig) -> bool:
     chat_id = update.effective_chat.id if update.effective_chat else 0
     user_id = update.effective_user.id if update.effective_user else 0
 
+    tg = config.telegram
+    if not tg.allowed_chat_ids and not tg.allowed_user_ids:
+        if tg.allow_all:
+            log.warning("telegram.allow_all is enabled: allowing chat %d / user %d", chat_id, user_id)
+            return True
+        log.warning("No allowlist configured; refusing chat %d / user %d", chat_id, user_id)
+        return False
+
     if config.telegram.allowed_chat_ids and chat_id not in config.telegram.allowed_chat_ids:
         log.warning("Unauthorized chat_id: %d", chat_id)
         return False
