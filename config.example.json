@@ -2,6 +2,7 @@
   "telegram": {
     "bot_token": "${TELEGRAM_BOT_TOKEN}",
     "allowed_chat_ids": [],
+    "allow_all": false,
     "allowed_user_ids": []
   },
   "review_tool": {
@@ -17,10 +18,10 @@
   "run_commands": {
     "enabled": true,
     "allowed_commands": {
-      "deploy-staging": "cd /app && git pull && make deploy-staging",
-      "run-tests": "cd /app && make test",
+      "deploy-staging": "make -C /app deploy-staging",
+      "run-tests": "make -C /app test",
       "disk-usage": "df -h",
-      "git-status": "cd /app && git status && git log --oneline -5"
+      "git-status": "git -C /app status"
     }
   },
   "work_dir": "/tmp/telegram_harness"

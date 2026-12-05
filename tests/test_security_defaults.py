@@ -51,3 +51,19 @@ def test_run_args_still_passed_as_arguments(tmp_path):
     config.run_commands.allowed_commands = {"echo": "echo"}
     result = asyncio.run(RunCommand().execute("echo 'a b' $HOME", config))
     assert result.detail.strip() == "a b $HOME"
+
+
+def test_unbalanced_quote_fails_cleanly():
+    config = AppConfig()
+    config.run_commands.allowed_commands = {"echo": "echo"}
+    result = asyncio.run(RunCommand().execute("echo 'oops", config))
+    assert result.status.name == "FAILED"
+
+
+def test_args_placeholder_template(tmp_path):
+    marker = tmp_path / "pwned"
+    config = AppConfig()
+    config.run_commands.allowed_commands = {"say": "echo start {args}"}
+    result = asyncio.run(RunCommand().execute(f"say 'a b'; touch {marker}", config))
+    assert not marker.exists()
+    assert result.detail.strip().startswith("start a b")

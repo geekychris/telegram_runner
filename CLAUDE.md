@@ -33,6 +33,7 @@ The bot (`bot.py`) receives Telegram messages, routes them to registered command
 
 ## Security
 
-- `allowed_chat_ids` / `allowed_user_ids` in config restrict who can use the bot
+- `allowed_chat_ids` / `allowed_user_ids` in config restrict who can use the bot; empty allowlists deny everyone unless `telegram.allow_all` is explicitly set (dev only, default false)
+- `/run` templates are split with `shlex` and executed without a shell (no `&&`, `;`, pipes)
 - `run_commands.allowed_commands` is an explicit allowlist — no arbitrary shell execution
 - Bot token via env var, not committed to repo

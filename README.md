@@ -566,7 +566,7 @@ flowchart TD
 
     AUTH -->|"user_ids set"| UID{"user_id in list?"}
     AUTH -->|"chat_ids set"| CID{"chat_id in list?"}
-    AUTH -->|"both empty"| WARN["Allow all - DANGEROUS"]
+    AUTH -->|"both empty"| WARN["Refuse (unless telegram.allow_all)"]
 
     UID -->|"no"| DENY["Deny + log"]
     UID -->|"yes"| PASS
@@ -932,7 +932,7 @@ flowchart LR
     MSG["Message"] --> CHECK{"Auth"}
     CHECK -->|"in allowlist"| OK["Execute"]
     CHECK -->|"not in allowlist"| DENY["Reject"]
-    CHECK -->|"allowlist empty"| WARN["Allow all"]
+    CHECK -->|"allowlist empty"| WARN["Refuse (unless allow_all)"]
 
     style DENY fill:#f66,color:#fff
     style WARN fill:#fa0,color:#fff
@@ -952,7 +952,8 @@ flowchart LR
 
 - `allowed_user_ids` — only these Telegram users can send commands
 - `allowed_chat_ids` — only these chats (DMs or groups) are accepted
-- If both are empty, **anyone** who finds your bot can use it
+- If both are empty, **nobody** can use the bot (deny by default)
+- `allow_all` — explicit local-dev opt-in (default `false`); set `"allow_all": true` under `telegram` to admit everyone. Never enable it in production.
 
 ### Shell Command Allowlist
 
