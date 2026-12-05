@@ -230,10 +230,10 @@ telegram-harness config init
   "run_commands": {
     "enabled": true,
     "allowed_commands": {
-      "deploy-staging": "cd /app && git pull && make deploy-staging",
-      "run-tests": "cd /app && make test",
+      "deploy-staging": "make -C /app deploy-staging",
+      "run-tests": "make -C /app test",
       "disk-usage": "df -h",
-      "git-status": "cd /app && git status && git log --oneline -5"
+      "git-status": "git -C /app status"
     }
   },
   "work_dir": "/tmp/telegram_harness"
@@ -243,8 +243,9 @@ telegram-harness config init
 | Section | Key | Description |
 |---------|-----|-------------|
 | `telegram.bot_token` | Bot API token from @BotFather. Use `${TELEGRAM_BOT_TOKEN}` for env var. |
-| `telegram.allowed_chat_ids` | List of chat IDs that can use the bot. Empty = allow all. |
-| `telegram.allowed_user_ids` | List of user IDs that can use the bot. Empty = allow all. |
+| `telegram.allowed_chat_ids` | List of chat IDs that can use the bot. If both lists are empty, everyone is refused. |
+| `telegram.allowed_user_ids` | List of user IDs that can use the bot. If both lists are empty, everyone is refused. |
+| `telegram.allow_all` | Default `false`. Set `true` to explicitly let everyone use the bot (INSECURE, local dev only). |
 | `review_tool.review_tool_path` | Path to `review-tool` CLI binary. |
 | `review_tool.default_args` | Extra args passed to every review invocation. |
 | `claude.model` | Claude model for `/ask` (sonnet, opus, haiku). |
@@ -962,13 +963,13 @@ The `/run` command can **only** execute commands explicitly listed in config:
   "run_commands": {
     "allowed_commands": {
       "disk-usage": "df -h",
-      "deploy-staging": "cd /app && make deploy-staging"
+      "deploy-staging": "make -C /app deploy-staging"
     }
   }
 }
 ```
 
-There is no way to execute arbitrary shell commands via the bot. Adding a new command requires editing the config file.
+Commands are run with `shlex.split` + `exec` (no shell), so `;`, `&&`, pipes and `$VAR` in templates or arguments are not interpreted. Wrap shell logic in a script. Adding a new command requires editing the config file.
 
 ### Token Security
 

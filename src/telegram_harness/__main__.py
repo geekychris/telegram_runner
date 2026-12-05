@@ -98,8 +98,10 @@ def config_cmd(
             config = load_config(path)
             console.print("[green]Configuration is valid[/green]")
             console.print(f"  Bot token: {'set' if config.telegram.resolved_token() else 'NOT SET'}")
-            console.print(f"  Allowed chats: {config.telegram.allowed_chat_ids or 'all'}")
-            console.print(f"  Allowed users: {config.telegram.allowed_user_ids or 'all'}")
+            console.print(f"  Allowed chats: {config.telegram.allowed_chat_ids or 'none (all refused)'}")
+            console.print(f"  Allowed users: {config.telegram.allowed_user_ids or 'none (all refused)'}")
+            if config.telegram.allow_all:
+                console.print("  [red]allow_all is ON: everyone is allowed (insecure)[/red]")
             console.print(f"  Review tool: {'enabled' if config.review_tool.enabled else 'disabled'}")
             console.print(f"  Claude: {'enabled' if config.claude.enabled else 'disabled'}")
             console.print(f"  Run commands: {len(config.run_commands.allowed_commands)} configured")
@@ -144,7 +146,7 @@ def setup_wizard(
         "  3. Or search for [bold]@getidsbot[/bold] as an alternative\n"
     )
 
-    user_id_str = typer.prompt("Your Telegram user ID (or press Enter to allow all users)", default="", show_default=False)
+    user_id_str = typer.prompt("Your Telegram user ID (required; without it the bot refuses everyone)", default="", show_default=False)
     user_ids: list[int] = []
     if user_id_str.strip():
         try:

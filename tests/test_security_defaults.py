@@ -31,3 +31,23 @@ def test_run_args_do_not_execute_second_command(tmp_path):
     asyncio.run(RunCommand().execute(f"echo hi; touch {marker}", config))
 
     assert not marker.exists(), "second command after ';' was executed by the shell"
+
+
+def test_allow_all_is_explicit_opt_in():
+    config = AppConfig()
+    config.telegram.allow_all = True
+    assert _is_authorized(_update(), config) is True
+
+
+def test_populated_allowlist_still_enforced():
+    config = AppConfig()
+    config.telegram.allowed_user_ids = [1]
+    assert _is_authorized(_update(user_id=1), config) is True
+    assert _is_authorized(_update(user_id=2), config) is False
+
+
+def test_run_args_still_passed_as_arguments(tmp_path):
+    config = AppConfig()
+    config.run_commands.allowed_commands = {"echo": "echo"}
+    result = asyncio.run(RunCommand().execute("echo 'a b' $HOME", config))
+    assert result.detail.strip() == "a b $HOME"

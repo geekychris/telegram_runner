@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import shlex
 import time
 
 from telegram_harness.commands import BaseCommand, CommandRegistry
@@ -70,20 +71,32 @@ class RunCommand(BaseCommand):
                 message=f"Unknown command: `{cmd_name}`\nAvailable: {available or '(none)'}",
             )
 
-        # Substitute args into template if it contains {args}
-        if "{args}" in template:
-            shell_cmd = template.replace("{args}", cmd_args)
-        elif cmd_args:
-            shell_cmd = f"{template} {cmd_args}"
-        else:
-            shell_cmd = template
+        # Build an argv list; never hand user input to a shell.
+        try:
+            arg_list = shlex.split(cmd_args)
+            if "{args}" in template:
+                argv: list[str] = []
+                for tok in shlex.split(template):
+                    if tok == "{args}":
+                        argv.extend(arg_list)
+                    else:
+                        argv.append(tok.replace("{args}", cmd_args))
+            else:
+                argv = shlex.split(template) + arg_list
+        except ValueError as e:
+            return TaskResult(
+                status=TaskStatus.FAILED,
+                message=f"Could not parse command arguments: {e}",
+            )
+        if not argv:
+            return TaskResult(status=TaskStatus.FAILED, message=f"`{cmd_name}` has an empty command.")
 
-        log.info("Executing run command '%s': %s", cmd_name, shell_cmd)
+        log.info("Executing run command '%s': %r", cmd_name, argv)
         start = time.monotonic()
 
         try:
-            proc = await asyncio.create_subprocess_shell(
-                shell_cmd,
+            proc = await asyncio.create_subprocess_exec(
+                *argv,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,
             )

@@ -33,8 +33,11 @@ def _interpolate_recursive(obj: object) -> object:
 
 class TelegramConfig(BaseModel):
     bot_token: str = "${TELEGRAM_BOT_TOKEN}"
-    allowed_chat_ids: list[int] = []  # empty = allow all (dangerous in prod)
-    allowed_user_ids: list[int] = []  # empty = allow all
+    # Deny by default: when BOTH lists are empty nobody is authorized, unless
+    # allow_all is explicitly enabled (local development only).
+    allowed_chat_ids: list[int] = []
+    allowed_user_ids: list[int] = []
+    allow_all: bool = False  # explicit opt-in: let everyone use the bot (INSECURE)
 
     def resolved_token(self) -> str:
         return _interpolate_env(self.bot_token)
@@ -101,8 +104,8 @@ def generate_default_config(path: Path | str) -> Path:
     config = AppConfig()
     # Add example commands
     config.run_commands.allowed_commands = {
-        "deploy-staging": "cd /app && git pull && make deploy-staging",
-        "run-tests": "cd /app && make test",
+        "deploy-staging": "make -C /app deploy-staging",
+        "run-tests": "make -C /app test",
         "disk-usage": "df -h",
     }
     data = config.model_dump(mode="json")
